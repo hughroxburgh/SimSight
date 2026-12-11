@@ -13,8 +13,7 @@ can be split into its halo and IGM parts.
   measure (RM, needs a magnetic field, so MHD runs like TNG) and the thermal / kinetic Sunyaev-Zel'dovich effects,
   can be added as a few lines each (see below), but are **not validated**.
 - **Halos:** the halos each sightline passes within a few R200c of, the cells inside each, and optionally the gas
-  mass within R200c of every crossed halo.
-- **Periodic boundaries** are handled for both particles and halos.
+  mass within a virial radius of every crossed halo.
 - **Resumable:** progress is saved after every snapshot, and an interrupted run picks up where it stopped.
 
 ## Installation
