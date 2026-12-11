@@ -804,7 +804,11 @@ class Sightline():
             cut = np.inf
 
         subs = [idx] if idx is not None else list(range(self.subsightline_reached()))
-        cmap = [_Get_Colours(self.num_sub_sightlines)[idx]] if idx is not None else _Get_Colours(len(subs))
+
+        # -- Colours spread over the sub sightlines that are actually shown (those starting before the cut) -- #
+        starts = np.concatenate(([0.], np.cumsum([np.nansum(self.sub_Grid[sub]) for sub in subs])))[:-1]
+        subs = [sub for sub, start in zip(subs, starts) if start < cut]
+        cmap = _Get_Colours(len(subs),dark_mode)
 
         with plt.style.context('dark_background' if dark_mode else 'default'):
             plt.figure(figsize=(8,4))
@@ -845,9 +849,10 @@ class Sightline():
                             continue
                         cells = assignment == hid
                         lo, hi = starts[cells].min(), x[cells].max()
-                        plt.axvspan(lo, hi, color=cmap[i], alpha=0.2, lw=0)
-                        plt.text(0.5 * (lo + hi), 1.0, f'{hid}_{sub}', transform=plt.gca().get_xaxis_transform(),
-                                 rotation=90, ha='center', va='bottom', fontsize=7)
+                        plt.axvspan(lo, hi, color=cmap[i], alpha=0.4 if dark_mode else 0.2, lw=0)
+                        plt.annotate(f'{hid}_{sub}', xy=(0.5 * (lo + hi), 1.0), xycoords=plt.gca().get_xaxis_transform(),
+                                     xytext=(0, 3), textcoords='offset points',          # starts just above the axis
+                                     rotation=90, ha='center', va='bottom', fontsize=7)
 
                 cumulated_length += np.nansum(lengths)
                 xs.extend(x)

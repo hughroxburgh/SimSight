@@ -28,7 +28,7 @@ def _Get_Colours(num,dark_mode=False):
             colours = ['dodgerblue', 'mediumseagreen', 'tab:orange', 'indianred']
 
     if num >= 5:
-        cmap = plt.cm.jet if dark_mode else plt.cm.turbo
+        cmap = plt.cm.rainbow if dark_mode else plt.cm.turbo      # rainbow starts at a violet that shows on black
         cmaplist = np.array([cmap(i) for i in range(cmap.N)])
         colours = cmaplist[np.linspace(30, len(cmaplist) - 30, num).astype(int)]
 

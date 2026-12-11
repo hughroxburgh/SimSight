@@ -172,7 +172,10 @@ class TNG_SightlineSim():
                         'ParticleIDs':          'ParticleIDs',
                         'Metallicity':          'GFM_Metallicity',
                         'StellarInitialMass':   'GFM_InitialMass',
-                        'StellarFormationTime': 'GFM_StellarFormationTime'}
+                        'StellarFormationTime': 'GFM_StellarFormationTime',
+                        'InternalEnergy':       'InternalEnergy',
+                        'Velocities':           'Velocities',
+                        'MagneticField':        'MagneticField'}
 
         # -- SmoothingLength is not in HDF5 for moving-mesh sims — skip it -- #
         truefields = [fieldTransfer[f] for f in fields
@@ -193,6 +196,8 @@ class TNG_SightlineSim():
             data['Masses']          /= self.hub
         if 'StellarInitialMass' in data:
             data['StellarInitialMass'] /= self.hub
+        if 'MagneticField' in data:
+            data['MagneticField']   *= self.hub
 
         if verbose:
             _Progress_Print(msg,ts)

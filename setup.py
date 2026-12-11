@@ -17,12 +17,12 @@ REQUIRED = ['numpy',
             'tqdm',
             'imageio',
             'psutil',
-            'h5py']
+            'h5py',
+            'healpy']
 
-# -- Only needed for one simulation suite, or one feature (pip install "SimSight[tng]" etc.) -- #
-EXTRAS = {'tng':     ['illustris_python @ git+https://github.com/illustristng/illustris_python.git'],
-          'simba':   ['caesar', 'Pylians', 'yt'],
-          'fullsky': ['healpy']}
+# -- Only needed for one simulation suite (pip install "SimSight[tng]" or "SimSight[simba]") -- #
+EXTRAS = {'tng':   ['illustris_python @ git+https://github.com/illustristng/illustris_python.git'],
+          'simba': ['caesar', 'Pylians', 'yt']}
 
 with open('README.md') as f:
     LONG_DESCRIPTION = f.read()

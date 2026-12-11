@@ -147,7 +147,9 @@ class SIMBA_SightlineSim():
                          'SmoothingLength':'hsml',
                          'ParticleIDs' : 'pid',
                          'Metallicity' : 'z',
-                         'StellarFormationTime' : 'age'}
+                         'StellarFormationTime' : 'age',
+                         'InternalEnergy' : 'u',
+                         'Velocities' : 'vel'}
 
         snap_file = self._SimbaSnapManipulation(snap_num)    # Get a path to the snapshot file for the given snapshot number
 
@@ -160,6 +162,8 @@ class SIMBA_SightlineSim():
 
         # -- Load the remaining fields using readsnap -- #
         for field in fields:
+            if field not in field_transfer:
+                raise ValueError(f"{self.name} snapshots have no '{field}' field (e.g. MagneticField: SIMBA is not an MHD run)")
             true_field = field_transfer[field]
             data[field] = readsnap(snap_file, true_field, particle_type, units=0, suppress=1)
 
