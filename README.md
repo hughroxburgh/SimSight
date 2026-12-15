@@ -85,12 +85,12 @@ The free electron density along a single sightline, with the halos it crosses sh
 Each observable is the density of a quantity along the ray, $Q$, integrated over the physical path length $dl$ (in pc)
 with its own redshift weighting:
 
-$$\mathcal{O} = C \sum_i Q_i\,(1+z_i)^{-p}\,dl_i$$
+$$\mathcal{O} = C \sum_i Q_i (1+z_i)^{-p} dl_i$$
 
 | `observable` | $Q$ | $p$ | units | needs |
 |---|---|---|---|---|
-| `'DM'` | $n_e$ | 1 | pc cm$^{-3}$ | |
-| `'RM'` | $n_e B_\parallel$ | 2 | rad m$^{-2}$ | a magnetic field (MHD runs, e.g. TNG; not SIMBA) |
+| `'DM'` | $n_e$ | 1 | $\text{pc cm}^{-3}$ | |
+| `'RM'` | $n_e B_\parallel$ | 2 | $\text{rad m}^{-2}$ | a magnetic field (MHD runs, e.g. TNG; not SIMBA) |
 | `'tSZ'` | $n_e k_B T$ | 0 | Compton $y$ | |
 | `'kSZ'` | $n_e v_\parallel$ | 0 | $\Delta T / T$ | |
 
