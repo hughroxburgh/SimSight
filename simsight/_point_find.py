@@ -234,7 +234,7 @@ def Points_In_Sightline(sightline,snapshot,architecture,points,radii,coarse_radi
         else:
             raise ValueError(f"Unknown findtype '{findtype}'. Use 'voxel', 'tree' or 'cylinder'.")
 
-        sightline.sub_PointsIdx[i] = np.unique(idx)        # images are recovered in Compute_Sightline
+        sightline.sub_PointsIdx[i] = np.unique(idx[0])     # idx is (indices, shifts); images are recovered in Compute_Sightline
 
     return sightline
 

@@ -331,7 +331,7 @@ class SightlineSim():
         todo = [i for i in range(sl.num_sub_sightlines) if sl.sub_Snapshots[i] == snap and len(sl.sub_PointsIdx[i]) == 0]
 
         ts = clock()
-        Points_In_Sightline(sl,snap,data['Coordinates'],radii,coarse_radius,'cylinder')
+        Points_In_Sightline(sl,snap,None,data['Coordinates'],radii,coarse_radius,'cylinder',self.sim.box_size)
         cylinder_time = clock() - ts
 
         for i in todo:
@@ -359,12 +359,12 @@ class SightlineSim():
         ts = clock()
         if findtype == 'tree':
                 
-            from scipy.spatial import cKDTree
+            from ._point_find import Build_Tree
 
             #  -- Generate KDTree of all points in simulation -- #
             msg = f"    generating KDTree"
             print(msg,end='\r')
-            tree = cKDTree(data['Coordinates'])
+            tree = Build_Tree(data['Coordinates'], self.sim.box_size, exclude=giant_bool)
             _Progress_Print(msg,ts)
 
             return tree, radii, coarse_radius, giant_idx, giant_pts, giant_radii
@@ -406,7 +406,7 @@ class SightlineSim():
 
 
 
-    def _snapshot_points_in_sightlines(self,sightlines,snapshot,architecture,radii,coarse_radius,findtype,
+    def _snapshot_points_in_sightlines(self,sightlines,snapshot,architecture,points,radii,coarse_radius,findtype,
                                        giant_idx,giant_pts,giant_radii,parallel=False):
         """
         Find the points in the sightlines that are in this snapshot, using the given architecture (tree or voxel grid).
@@ -421,12 +421,12 @@ class SightlineSim():
         
         if parallel:
             sightlines = Parallel(n_jobs=self.num_cores, backend=self.backend)(
-                delayed(Points_In_Sightline)(sl, snapshot, architecture,radii,coarse_radius,findtype,giant_idx,giant_pts,giant_radii)
+                delayed(Points_In_Sightline)(sl, snapshot, architecture,points,radii,coarse_radius,findtype,self.sim.box_size,giant_idx,giant_pts,giant_radii)
                 for sl in _Smart_Tqdm(sightlines, desc=f"    finding points in sightlines [snap {snapshot}]")
             )
         else:
             for sl in _Smart_Tqdm(sightlines, desc=f"    finding points in sightlines [snap {snapshot}]"):
-                Points_In_Sightline(sl,snapshot,architecture,radii,coarse_radius,findtype,giant_idx,giant_pts,giant_radii)
+                Points_In_Sightline(sl,snapshot,architecture,points,radii,coarse_radius,findtype,self.sim.box_size,giant_idx,giant_pts,giant_radii)
 
         if not _Is_Interactive():
             _Progress_Print(msg,ts)
@@ -477,16 +477,16 @@ class SightlineSim():
             ts = clock()
             print(msg,end='\r',flush=True)
 
-        def _reduce_one(sl, grid_resolution, cgm_buffer, save_path):
+        def _reduce_one(sl, grid_resolution, save_path):
 
-            sl.reduce(grid_resolution=grid_resolution, cgm_buffer=cgm_buffer,
+            sl.reduce(grid_resolution=grid_resolution,
                     save_points_path=save_path)
             
             return sl
 
         if parallel:
             results = Parallel(n_jobs=self.num_cores, backend='loky',max_nbytes=None)(
-                delayed(_reduce_one)(sl, 100, 20, save_path)
+                delayed(_reduce_one)(sl, 100, save_path)
                 for sl in _Smart_Tqdm(sightlines, desc='    reducing sightlines')
             )
 
@@ -496,7 +496,7 @@ class SightlineSim():
 
         else:
             for i in _Smart_Tqdm(range(len(sightlines)), desc='    reducing sightlines'):
-                sightlines[i].reduce(grid_resolution=100,cgm_buffer=20,save_points_path=save_path)
+                sightlines[i].reduce(grid_resolution=100,save_points_path=save_path)
                 
         if not _Is_Interactive():
             _Progress_Print(msg,ts)
@@ -515,7 +515,7 @@ class SightlineSim():
         halos = self.sim.load_halos(self.sim.snaps[snap])
         radii = np.array([h['Radius'] for h in halos], dtype=np.float64)
         com   = np.array([h['Pos']    for h in halos], dtype=np.float64)
-        tree       = cKDTree(com)
+        tree       = cKDTree(np.mod(com,self.sim.box_size), boxsize=self.sim.box_size)
         max_radius = float(radii.max())
 
         # -- Warm up numba kernel (pays JIT cost once, on main thread) -- #
@@ -528,11 +528,11 @@ class SightlineSim():
 
         if parallel:
             Parallel(n_jobs=self.num_cores, backend=self.backend)(
-                delayed(Halos_In_Sightline)(sl, snap, halos, com, radii, tree, max_radius,self.sim.cosmo,self._halo_search_factor)
+                delayed(Halos_In_Sightline)(sl, snap, halos, com, radii, tree, max_radius,self.sim.cosmo,self.sim.box_size,self._halo_search_factor)
                 for sl in _Smart_Tqdm(sightlines, desc='    finding halos in sightlines'))
         else:
             for sl in _Smart_Tqdm(sightlines, desc='    finding halos in sightlines'):
-                Halos_In_Sightline(sl, snap, halos, com, radii, tree, max_radius,self.sim.cosmo,self._halo_search_factor)
+                Halos_In_Sightline(sl, snap, halos, com, radii, tree, max_radius,self.sim.cosmo,self.sim.box_size,self._halo_search_factor)
 
         if not _Is_Interactive():
             _Progress_Print(msg, ts)
@@ -737,7 +737,7 @@ class SightlineSim():
                     if findtype == 'auto' and snap_findtype == 'voxel' and not self._findtype_calibrated:
                         self._calibrate_findtype(sightlines,snap,data,radii,coarse_radius,build_time)
 
-                    self._snapshot_points_in_sightlines(sightlines,snap,architecture,radii,coarse_radius,snap_findtype,
+                    self._snapshot_points_in_sightlines(sightlines,snap,architecture,data['Coordinates'],radii,coarse_radius,snap_findtype,
                                                         giant_idx,giant_pts,giant_radii,parallel_findpts)
                     del radii, giant_idx, giant_pts, giant_radii
 

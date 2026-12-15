@@ -79,7 +79,7 @@ def Compute_Sightline(sightline,sim,data,observable,snapshot):
                 compute_field, lengths, ids = sim.process_data(transformed_points,used_fields,particle_compute,sightline.sub_Lengths[i])
 
                 # Convert to physical: per cm^3
-                compute_field = compute_field * MASS_UNIT / KPC**3 * (1+z)**3
+                compute_field = compute_field * (MASS_UNIT / KPC**3) * (1+z)**3     # one factor: MASS_UNIT alone overflows float32
 
                 results.append((i,compute_field,lengths,idx[k[ids]]))
 
