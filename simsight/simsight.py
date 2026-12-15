@@ -225,6 +225,8 @@ class SightlineSim():
                         with open(file,'rb') as f:
                             SL = pickle.load(f)
                             SL.sightline_idx = sightline_idx
+                            if getattr(SL,'cosmo',None) is None:    # saved before sightlines kept their cosmology
+                                SL.cosmo = self.sim.cosmo
 
                         if with_pidx:
                             # entries can be ['Removed'], [] or arrays of indices (a snapshot computed but not
@@ -260,6 +262,8 @@ class SightlineSim():
                 with open(file,'rb') as f:
                     SL = pickle.load(f)
                     SL.sightline_idx = sightline_idx
+                    if getattr(SL,'cosmo',None) is None:
+                        SL.cosmo = self.sim.cosmo
                     sightlines.append(SL)
 
             return np.array(sightlines)
@@ -902,7 +906,7 @@ class SightlineSim():
 
         where = np.where(mask)[0]
         for i,sl in enumerate(_Smart_Tqdm(sightlines[mask],desc='Filtering sightlines')):
-            mask[where[i]] = sl.filter(cosmo=self.sim.cosmo,redshift=redshift,
+            mask[where[i]] = sl.filter(redshift=redshift,
                                        min_halo_effmass=min_halo_effmass,max_halo_effmass=max_halo_effmass,
                                        min_halo_effip=min_halo_effip,max_halo_effip=max_halo_effip,
                                        min_halo_purity=min_halo_purity,max_halo_purity=max_halo_purity,

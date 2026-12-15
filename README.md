@@ -65,12 +65,11 @@ step-by-step walkthrough that runs on the [TNG JupyterHub](https://www.tng-proje
 ## Reading the results
 
 ```python
-cosmo = sim.sim.cosmo
 sl = sightlines[0]
 
-sl.extract_compute(cosmo)                                      # total DM [pc cm^-3]
-sl.extract_compute(cosmo, redshift=0.5)                        # DM out to z = 0.5
-sl.extract_compute(cosmo, environment='IGM')                   # IGM part ('CGM' for the halo part)
+sl.extract_compute()                                           # total DM [pc cm^-3]
+sl.extract_compute(redshift=0.5)                               # DM out to z = 0.5
+sl.extract_compute(environment='IGM')                          # IGM part ('CGM' for the halo part)
 sl.halo_info(with_compute=True)                                # halos crossed, each with its DM
 
 sim.Vis.distribution(sightlines)                               # DM distribution over sightlines

@@ -65,7 +65,7 @@ class VisualSim():
         The requested redshifts that the sightlines reach, plus the furthest reached if any are beyond it.
         """
 
-        max_redshift = sightlines[0].redshift_reached(self.sim.cosmo, environment=environment)
+        max_redshift = sightlines[0].redshift_reached(environment=environment)
         redshift_input = np.atleast_1d(redshift if redshift is not None else max_redshift)
         redshifts = [z for z in redshift_input if z <= max_redshift]
         if max(redshift_input) > max_redshift:
@@ -262,7 +262,7 @@ class VisualSim():
         dvecs = np.array([sl.direction_vector for sl in sightlines])
 
         redshifts = self._redshifts(sightlines, redshift, environment)
-        vals = np.array([sl.extract_compute(self.sim.cosmo,redshifts,environment) for sl in tqdm(sightlines,desc=f'Getting {environment} {name}')])
+        vals = np.array([sl.extract_compute(redshifts,environment) for sl in tqdm(sightlines,desc=f'Getting {environment} {name}')])
 
         npix = len(sightlines)
 
@@ -339,7 +339,7 @@ class VisualSim():
             if len(group_sightlines) == 0:
                 print(f'Skipping {label}: filter left 0 sightlines')
                 continue
-            vals = np.array([sl.extract_compute(self.sim.cosmo,redshifts,environment)
+            vals = np.array([sl.extract_compute(redshifts,environment)
                              for sl in tqdm(group_sightlines, desc=f'Getting {environment} {name}'
                                             + (f' [{label}]' if label else ''))])
             group_data[label] = (vals, sweep_color)
@@ -443,12 +443,12 @@ class VisualSim():
                     print(f'Skipping {label}: filter left 0 sightlines')
                     continue
 
-                r = np.nanmin([group_sightlines[0].redshift_reached(self.sim.cosmo, environment=check_env),
+                r = np.nanmin([group_sightlines[0].redshift_reached(environment=check_env),
                                np.nan if redshift is None else redshift])
                 redshifts = np.linspace(0, r, bins)
 
                 for env in environments:
-                    vals = np.array([sl.extract_compute(self.sim.cosmo,redshifts,env)
+                    vals = np.array([sl.extract_compute(redshifts,env)
                                      for sl in tqdm(group_sightlines, desc=f'Getting {env} {name}'
                                                     + (f' [{label}]' if label else ''))])
                     stats = stat_map[stat]['func'](vals, axis=0)
@@ -493,8 +493,8 @@ class VisualSim():
 
         colours = {'CGM':_Get_Colours(3,self.dark_mode)[1],'IGM':_Get_Colours(3,self.dark_mode)[2]}
 
-        vals_cgm = np.array([sl.extract_compute(self.sim.cosmo,redshifts,environment='CGM') for sl in tqdm(sightlines,desc=f'Getting CGM {name}')])
-        vals_igm = np.array([sl.extract_compute(self.sim.cosmo,redshifts,environment='IGM') for sl in tqdm(sightlines,desc=f'Getting IGM {name}')])
+        vals_cgm = np.array([sl.extract_compute(redshifts,environment='CGM') for sl in tqdm(sightlines,desc=f'Getting CGM {name}')])
+        vals_igm = np.array([sl.extract_compute(redshifts,environment='IGM') for sl in tqdm(sightlines,desc=f'Getting IGM {name}')])
 
         order = np.argsort(vals_cgm[:, -1]+vals_igm[:, -1])
         maxval = np.percentile(vals_cgm[:, -1]+vals_igm[:, -1], cutoff)

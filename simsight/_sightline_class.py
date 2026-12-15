@@ -72,6 +72,7 @@ class Sightline():
             self.min_halo_mass = None           # M200c floor [Msun]: lighter halos count as IGM (assign_to_halos)
 
             self.observable = None              # name in OBSERVABLES of what sub_Compute holds (set by run_simsight)
+            self.cosmo = None                   # astropy cosmology of the simulation (set by partition)
 
             self.num_sub_sightlines = None      # number of sub sightlines
 
@@ -139,16 +140,16 @@ class Sightline():
           Direction={self.direction_vector}\n\
           Num SubSightlines={self.num_sub_sightlines})"
 
-    def sightline_distance(self,cosmo):
+    def sightline_distance(self):
         """
-        Adds a length based on input redshift for given sightline.
+        Adds a length based on input redshift for given sightline (or the redshift, if given a length).
         """
 
         if self.target_redshift is not None:    # calculate comoving distance from redshift
-            self.length = np.float32(cosmo.comoving_distance(self.target_redshift).value*1000)
+            self.length = np.float32(self.cosmo.comoving_distance(self.target_redshift).value*1000)
 
         else:   # calculate redshift from comoving distance
-            self.target_redshift = z_at_value(cosmo.comoving_distance, self.length*u.kpc)
+            self.target_redshift = z_at_value(self.cosmo.comoving_distance, self.length*u.kpc)
 
     def _find_vector_basis(self):
 
@@ -307,7 +308,7 @@ class Sightline():
 
         return origins,lengths
 
-    def _discrete_snapshots(self,cosmo,redshifts,box_size,verbose):
+    def _discrete_snapshots(self,redshifts,box_size,verbose):
         """
         Calculates origins and lengths of sightlines required to traverse different redshifts.
         """            
@@ -316,7 +317,7 @@ class Sightline():
         mid_redshifts = (redshifts[:-1]+redshifts[1:])/2   # z_i + z_i+1 / 2 
         mid_redshifts = mid_redshifts[:len(mid_redshifts[mid_redshifts<self.target_redshift])+1]
 
-        mid_distances = cosmo.comoving_distance(mid_redshifts).value*1000
+        mid_distances = self.cosmo.comoving_distance(mid_redshifts).value*1000
 
         snaps_required = len(mid_distances)
 
@@ -349,11 +350,14 @@ class Sightline():
         """
         Subdivides Sightline into the number of sightlines needed based on redshift traversal and pacman.
         """
+        # -- Keep the simulation's cosmology, so it never needs passing again -- #
+        self.cosmo = sim.cosmo
+
         # -- Convert redshift to length or vice versa -- #
-        self.sightline_distance(sim.cosmo)
+        self.sightline_distance()
 
         # -- Calculate origins and lengths for each snapshot -- #
-        snapshot_origins,snapshot_distances,redshifts = self._discrete_snapshots(sim.cosmo,sim.redshifts,sim.box_size,verbose)
+        snapshot_origins,snapshot_distances,redshifts = self._discrete_snapshots(sim.redshifts,sim.box_size,verbose)
 
         # -- Allocate -- #
         self.sub_Origins = []
@@ -766,7 +770,7 @@ class Sightline():
 
                     
     def plot_compute(self,idx=None,mode='field',return_data=False,logspace=True,dark_mode=False,
-                     xlims=None,redshift=None,cosmo=None,halos=True):
+                     xlims=None,redshift=None,halos=True):
         """
         Combines all computed sub sightlines into one profile along the ray, coloured by sub sightline.
 
@@ -783,7 +787,7 @@ class Sightline():
             log y axis.
         - xlims : tuple
             x limits [ckpc].
-        - redshift, cosmo : float, astropy cosmology
+        - redshift : float
             only show cells starting before the comoving distance to redshift.
         - halos : bool
             shade the cells assigned to each halo (needs assign_to_halos), labelled "<ID>_<subsightline>".
@@ -796,10 +800,8 @@ class Sightline():
 
         # -- Comoving distance cut (from the start of the plotted section) -- #
         if redshift is not None:
-            if cosmo is None:
-                raise ValueError('cosmo is needed to convert redshift to comoving distance!')
             offset = np.nansum(np.concatenate(self.sub_Grid[:idx])) if idx else 0.
-            cut = cosmo.comoving_distance(redshift).to(u.kpc).value - offset
+            cut = self.cosmo.comoving_distance(redshift).to(u.kpc).value - offset
         else:
             cut = np.inf
 
@@ -960,7 +962,7 @@ class Sightline():
 
         return min(checks)
 
-    def redshift_reached(self,cosmo,environment='Total'):
+    def redshift_reached(self,environment='Total'):
         """
         Maximum redshift reached in computation (for 'IGM' / 'CGM', also with halos found).
         """
@@ -971,17 +973,15 @@ class Sightline():
         valid = [sl for sl in self.sub_Grid[:num_sub_sightlines] if len(sl) > 0]
         full_grid = np.nansum(np.concatenate(valid)) if valid else 0.0
 
-        return z_at_value(cosmo.comoving_distance, full_grid*u.kpc).value if full_grid > 0. else 0.
+        return z_at_value(self.cosmo.comoving_distance, full_grid*u.kpc).value if full_grid > 0. else 0.
 
-    def extract_compute(self, cosmo, redshift=None, environment='Total'):
+    def extract_compute(self, redshift=None, environment='Total'):
         """
         The observable (e.g. DM) accumulated along the sightline out to redshift, from all cells ('Total'), the IGM
         cells or the cells in halos ('CGM').
 
         # ---- Arguments ---- #
 
-        - cosmo : astropy cosmology
-            to convert redshift to comoving distance.
         - redshift : float or array
             redshift(s) to accumulate out to: the cells ending before that distance (default: every computed cell).
         - environment : str
@@ -1012,7 +1012,7 @@ class Sightline():
             return np.nansum(full_values[good])
 
         z = np.atleast_1d(redshift)
-        lengths = cosmo.comoving_distance(z).value * 1000.0
+        lengths = self.cosmo.comoving_distance(z).value * 1000.0
 
         # -- Cells that end before each distance -- #
         values = []
@@ -1065,7 +1065,7 @@ class Sightline():
         return halos_traversed
 
 
-    def filter(self, cosmo, redshift=None,
+    def filter(self, redshift=None,
                min_halo_effmass=None, max_halo_effmass=None,
                min_halo_effip=None, max_halo_effip=None,
                min_halo_purity=None, max_halo_purity=None,
@@ -1077,7 +1077,6 @@ class Sightline():
 
         # ---- Arguments ---- #
 
-        - cosmo : astropy cosmology
         - redshift : float
             only halos (and cells) out to this redshift (default: target_redshift).
         - min/max_halo_effmass : float
@@ -1109,7 +1108,7 @@ class Sightline():
         if not eff_needed or len(halos) == 0:
             return True
 
-        total_halo = self.extract_compute(cosmo, redshift=redshift, environment='CGM')
+        total_halo = self.extract_compute(redshift=redshift, environment='CGM')
 
         weights = []
         masses = []
