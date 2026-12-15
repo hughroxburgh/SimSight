@@ -58,7 +58,8 @@ sightlines = sim.run_simsight(n_sightlines=3072, redshift=0.5, method='fullsky',
 sim.Vis.fullsky_image(sightlines)
 ```
 
-A step-by-step walkthrough that runs on the [TNG JupyterHub](https://www.tng-project.org/data/lab/) is in
+An example run on TNG, with saved output and plots, can be found in the [`examples`](examples) folder. It is a
+step-by-step walkthrough that runs on the [TNG JupyterHub](https://www.tng-project.org/data/lab/):
 [`examples/tutorial_tng.ipynb`](examples/tutorial_tng.ipynb).
 
 ## Reading the results
