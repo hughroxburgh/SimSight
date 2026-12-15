@@ -131,8 +131,8 @@ class SightlineSim():
         # -- Generate sightlines -- #
         sightlines = self.generate_sightlines(redshift,n_sightlines,method,origin)
 
-        # -- Partition first sightline with verbose=True to display how many snapshots needed -- #
-        sightlines[0].partition(self.sim,verbose=True)
+        # -- Partition the first sightline (the rest follow, and the snapshots needed are reported at the end) -- #
+        sightlines[0].partition(self.sim,verbose=False)
 
         # -- Partition remaining sightlines -- #
         if parallel:
@@ -143,6 +143,8 @@ class SightlineSim():
 
             for sl in _Smart_Tqdm(sightlines[1:],desc='Creating all sightlines'):
                 sl.partition(self.sim,verbose=False)
+
+        print(f'Snapshots needed: {max(int(sl.sub_Snapshots[-1]) for sl in sightlines) + 1}',flush=True)
 
         return sightlines
 
